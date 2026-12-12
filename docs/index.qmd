@@ -1,15 +1,15 @@
 ---
-title: "Coup-Proofing via Capital Relocation"
+title: "Flooded Buildings or Flooded Roads: Healthcare Access in Sylhet Division During the 2022 Bangladesh Floods"
 subtitle: "PPOL 6805 / DSAN 6750: GIS for Spatial Data Science"
 authors:
-  - name: Jeff Jacobs
-    email: jj1088@georgetown.edu
+  - name: Yousra Hussain
+    email: yah9@georgetown.edu
     affiliation: Georgetown University
     corresponding: true
 df-print: kable
 bibliography: GIS_Manuscript.bib
 csl: chicago-17-no-url.csl
-title-block-banner: "#E69F0095"
+title-block-banner: "#D9F4FB"
 title-block-banner-color: "black"
 format:
   html:
@@ -25,113 +25,522 @@ prefer-html: true
 
 ## Introduction
 
-Several previous studies have found robust relationships between spatial properties of a country's **capital city** and that country's propensity for ethnic and political **conflict** and **"instability"**.
+In May and June 2022, continuous torrential rainfall in India's Meghalaya hills sent an onrush of upstream water into northeastern Bangladesh, inundating low-lying haor basins and urban centers across Sylhet and affecting roughly two million people [@ifrc_bangladesh_2022]. During acute flood emergencies, healthcare demand surges paired with disaster-affected facilities experienced roughly 1.5 times their normal client volume amid outbreaks of acute watery diarrhea (AWD), respiratory infections, and urgent maternal care needs for an estimated 60,000 pregnant women across Sylhet and Sunamganj [@pathfinder_bangladesh_2023; @un_bangladesh_2022]. Yet health systems are frequently unable to absorb this shock where post-flood assessments across northeastern Bangladesh found widespread facility closures lasting from 10 to 180 days, including 59% of community clinics, 75% of rural dispensaries, and 100% of mother and child welfare centers [@pathfinder_bangladesh_2023].
 
-Perceptions of this linkage also have an effect on "coup-proofing" decisions made by national governments. A recent BBC interview with Equatorial Guinea's President Teodoro Obiang, for example, highlighted this as a factor behind his decision to relocate the capital city:
-
-> It's the remoteness of Oyala that makes it so appealing to President Obiang. In a rare interview he described how rebels had recently plotted a seaborne assault on his palace in the current capital, Malabo. 'We need a secure place for my government and for future governments. That's why we have created Oyala, to guarantee the government of Equatorial Guinea.' [@sackur_equatorial_2012]
-
-This case is far from exceptional, as an even more recent *Washington Post* article points out with respect to Myanmar's decision to move its capital from Yangon to Naypyidaw:
-
-> Analysts have described the decision as motivated by a desire to secure the military’s seat of power from any threat of protests or invasions. [@berger_myanmars_2021]
-
-Most of these studies, however, are based on observations of **conflict events**. In this study, we study the more fundamental variable of a capital's distance from the **population centroid** of the country.
+Standard post-disaster damage assessments typically measure physical inundation at the facility footprint by counting how many clinics have floodwater inside their buildings [@un_bangladesh_2022]. However, a hospital whose ward stays dry is functionally inaccessible to patients and ambulance networks if its surrounding roads are submerged. This study asks whether **road-network isolation ("Cut off")** or **direct building inundation ("Flooded")** acted as the primary binding constraint on clinical healthcare access across Sylhet Division at peak inundation on June 19, 2022.
 
 ## Literature Review
 
-@campante_capital_2019 analyzes the relationship between the distance to a **capital city** and the **appearance of conflict** in a given country. Their two key findings are that:
+Post-disaster health systems research in Bangladesh underscores severe facility-level vulnerability to monsoon flooding. Following the May 2022 floods that displaced nearly 500,000 people across Sylhet, Sunamganj, Netrokona, and Kishoreganj, a baseline assessment of 297 health facilities by @pathfinder_bangladesh_2023 found that 98% of facilities lacked the operational capacity to maintain services during monsoon floods or cyclones, 97% lacked backup power systems, 53% lacked a two-month buffer stock of essential medicines, and 96% experienced floodwater intrusion inside facility compounds. Similarly, situation reports from @un_bangladesh_2022 covering May 17 to June 20, 2022 documented 2,492 cases of flood-related illness and injury-led by 1,229 cases of acute watery diarrhea, alongside extensive damage to embankments, bridges, and major roadways that left nutrition and maternal services unreachable for more than 30,700 children under five and 21,200 pregnant and lactating women. While these reports emphasize renovating submerged clinics, elevating power supplies above ground level, and stockpiling emergency drugs, @un_bangladesh_2022 also flags a critical operational data gap: systematic, facility-level tracking of which clinics are physically submerged versus severed from surrounding communities.
 
-> Conflict is more likely to emerge (and dislodge incumbents) closer to the capital
+Spatial network research from comparable South Asian floodplains demonstrates why separating direct site inundation from surrounding road disruption is essential. Analyzing flood-conditioned road network disruption in Pakistan, @pakistan_flood_roads_2026 show that even when only 0.6% of major road segments became physically unusable, fragmented connectivity across entire districts left 84.8% of health facilities in Sindh and 75.9% in Punjab inaccessible within a 5 km threshold, with primary care clinics most severely affected. 
 
-and
+As shown in @fig-pakistan-flood, multi-source GIS mapping of the 2022 Pakistan floods differentiates between flooded buildings, flooded farmlands, and flooded roads across Pakistan. The maps reveal flooded buildings and flooded roads generally clustered in southern Punjab and Sindh which are notably more rural and poor. 
 
-> Isolated capitals are associated with misgovernance.
+:::: {.column-body-outset}
 
-This first finding is illustrated in @fig-conflict-dist.
-
-![The "core" finding in @campante_capital_2019, where the probability of conflict decreases with distance from a national capital, and where this effect is *greater* for less-dense states.](images/conflict_dist.svg){#fig-conflict-dist}
-
-Within the political economy literature, a series of studies starting with @nunn_ruggedness_2012 have shown how the effects of geospatial features like "terrain ruggedness" can differ wildly (e.g., can flip signs) between African and non-African states due to the history of slave-raiding and its effect on societal levels of trust [@nunn_slave_2011]. @herbst_states_2000 thus "zooms in" specifically on the effect of capital-to-population distance on political instability within Sub-Saharan Africa.
-
-This historically-informed focus on postcolonial state-building provides a more nuanced view, wherein the single independent variable (distance to national capital) used in studies like @campante_capital_2019 is disaggregated into something like "distribution of major population centers relative to national capital".
-
-This disaggregation, in turn, allows **first-order** and **second-order** GIS measures to be used to define and test hypotheses about the relationship between geography and political instability. First, "population centers" are defined based on first-order **population intensity functions**: subregions whose mean population intensity is above a certain threshold are interpreted as potentially "rebellious" population centers, over which that the central government in the capital aims to maximize control^[Sociologically, @herbst_states_2000 thus follows the "Weberian" definition of the state, as the entity possessing a monopoly over the legally-legitimized use of violence over a certain territory [@weber_vocation_1919].]. The *difficulty* of exerting this control is then defined based on a second-order **pairwise correlation functions**, where greater average distances between *pairs* of population centers are hypothesized to cause greater instability.
-
-As shown in @fig-5-2, for example, @herbst_states_2000 classifies the Democratic Republic of the Congo as a state with "difficult" population density based on these criteria, since the **capital** and largest city (Kinshasa) in the far west of the country is extremely distant from the next two largest cities (Mbuji-Mayi near the direct center and Lubumbashi in the far southeast). In contrast, Benin's population density is classified as "favorable", as density decreases with almost perfect exponential decay per increase in distance from the capital (Porto-Novo) and largest city (Cotonou), both in the far south of the country.
-
-:::: {layout="[1,1]" layout-align="center"}
-
-![Example countries with population distributions classified as "favorable" (with respect to centralized state power and stability) in @herbst_states_2000](images/fig5-2.svg){#fig-5-2 fig-align="center"}
-
-![Example countries with population distributions classified as "difficult" (with respect to centralized state power and stability) in @herbst_states_2000](images/fig5-4.svg){#fig-5-4 fig-align="center"}
+![Spatial distribution of (a) flooded buildings, (b) flooded farmland, and (c) flood-affected roads during the 2022 Pakistan mega-flood in @pakistan_building_road_mapping_2023.](images/pakistan_flood_damage.png){#fig-pakistan-flood .lightbox width="100%" fig-align="center"}
 
 ::::
 
+Complementing these network-level findings, empirical household survey research from flood-affected rural communities in Bangladesh's Sunamganj District during the 2022 floods further documents how submerged local roads and damaged transport links prevented vulnerable populations from reaching routine and emergency medical services even when facilities remained standing [@sunamganj_healthcare_2026]. Because primary care clinics rely on local feeder roads rather than elevated national highways, localized road flooding can sever patient access even when clinic buildings sit on raised plinths. Building on these insights, this study separates directly flooded clinics from those cut off by impassable or severely delayed access routes, tests how quickly the road network breaks down under flooding, and examines whether road-isolated facilities cluster in specific areas or reflect a broader, region-wide vulnerability.
+
 ## Methodology
 
-The **population centroids** we use herein might require some explanation, since the term "centroid" can be ambiguous. Here, we draw on the population centroid definition (along with the data) used in @hall_population_2019.
+To evaluate facility-level disruption at peak flood extent (June 19, 2022), five spatial datasets are intergrated for Sylhet Division: public health facility coordinates, UNOSAT Sentinel-1 satellite floodwater polygons, Local Government Engineering Department (LGED) road segments, WorldPop 2022 gridded population density (`1 km` resolution), and administrative boundaries (Division, District, and Upazila). 
 
-## Exploratory Data Analysis (EDA)
+The analytical sample is restricted to **$N = 133$ clinical facilities** (`hospital_clinic`, excluding retail pharmacies). To move beyond simple radial road-flood averages and measure actual travel difficulty, we convert the LGED road layer into an undirected routable network under two states: a **baseline dry network** weighted by segment length, and a **flood-conditioned network** where road segments intersecting peak floodwater are rendered impassable ($w^{\text{flood}}_e = \infty$). Using Dijkstra's shortest-path algorithm from population catchment centroids to their baseline nearest clinic, we compute each facility's **travel-difficulty impedance ratio**, $\text{IR}_i = \bar{d}^{\text{flood}}_i / \bar{d}^{\text{dry}}_i$, and classify every clinic into one of three mutually exclusive operational states:
 
-Here we plot the base GIS objects we're analyzing: the location of each **capital city** (in purple) and each **population centroid** (in yellow).
+1. **Direct Building Inundation (`250 m` buffer):** We intersect a 250 m circular buffer around each facility with the dissolved flood polygon (`st_union(flood_sf)`) to compute the inundated area share, $s^{\text{bldg}}_i = \text{WetArea}_i / (\pi \cdot 250^2)$. Facilities with $s^{\text{bldg}}_i > 0.25$ are classified as **Flooded**.
+2. **Network-Tightened Road Isolation ("Cut off"):** For facilities whose immediate 250 m perimeter remains dry ($s^{\text{bldg}}_i \le 0.25$), we evaluate both local road exposure ($2,000\text{ m}$ buffer) and shortest-path network reachability. Facilities are classified as **Cut off** if flood-conditioned routing severs passable access ($\text{IR}_i = \infty$) or at least doubles baseline travel difficulty ($\text{IR}_i \ge 2.0$), directly capturing single-corridor bottlenecks while filtering out clinics whose main arterial link remained passable.
+3. **Accessible:** Facilities with dry perimeters ($s^{\text{bldg}}_i \le 0.25$) that retain passable, near-normal network access ($\text{IR}_i < 2.0$) are classified as **Accessible**.
+
+To evaluate healthcare access disruption during the June 19 flood peak, this analysis tests three core hypotheses:
+
+* **Hypothesis 1 (Road Isolation vs. Direct Flooding):** Flood-conditioned road-network disruption ("Cut off", defined via Dijkstra shortest-path impedance $\text{IR}_i = \infty$ or $\text{IR}_i \ge 2.0$) severed access to a substantial share of clinical facilities with otherwise dry compounds, meaning standard building-only flood assessments significantly undercount total healthcare disruption.
+* **Hypothesis 2 (Rural-Urban Disparity):** Disrupted facilities are disproportionately concentrated in sparsely populated rural lowlands rather than densely populated urban centers. This is tested by overlaying facility status onto WorldPop 1 km population density data and comparing first-order kernel density surfaces for all 133 clinics against cut-off clinics.
+* **Hypothesis 3 (Spatial Clustering of Cut-Off Clinics):** Road-isolated clinics cluster in specific localized hotspots rather than being spread across the existing healthcare network. Under the null hypothesis ($H_0$), cut-off clinics are spatially random conditional on where the 133 clinics are already built; under the alternative hypothesis ($H_A$), cut-off clinics exhibit statistically significant spatial clustering. This is tested at both the point and administrative levels using Besag's $L$-function, a 999-iteration Monte Carlo random-relabeling simulation across the 133 clinic locations, and upazila-level Global Moran's $I$.
 
 ```{r}
 #| label: imports
 library(tidyverse) |> suppressPackageStartupMessages()
 library(sf) |> suppressPackageStartupMessages()
 library(mapview) |> suppressPackageStartupMessages()
+library(terra) |> suppressPackageStartupMessages()
+library(dplyr) |> suppressPackageStartupMessages()
+library(knitr) |> suppressPackageStartupMessages()
+library(sfdep) |> suppressPackageStartupMessages()
+library(spatstat.geom) |> suppressPackageStartupMessages()
+library(purrr) |> suppressPackageStartupMessages()
 # Fixes "API Key Required" message
 mapviewOptions(basemaps = c("Esri.WorldGrayCanvas","Stadia.AlidadeSmoothDark","OpenStreetMap", "Esri.WorldImagery", "OpenTopoMap"))
 library(units) |> suppressPackageStartupMessages()
 cb_palette <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
+transparent_bg <- function() {
+  theme(
+    panel.background = ggplot2::element_rect(fill = "transparent"),
+    plot.background = ggplot2::element_rect(fill = "transparent", color = NA),
+    legend.background = element_rect(fill = "transparent", colour = NA)
+  )
+}
 ```
+
 
 ```{r}
-#| label: load-eda
-merged_long_sf <- readRDS("data/merged_long_sf.rds")
-mapview(merged_long_sf, zcol="name", cex=4, label="geounit")
+#| label: load-and-project
+#| warning: false
+fac_sf    <- st_read("data/health_facilities_sylhet.gpkg", quiet = TRUE)
+flood_sf  <- st_read("data/flood_extent_20220619_sylhet.gpkg", quiet = TRUE)
+roads_sf  <- st_read("data/lged_roads_sylhet.gpkg", quiet = TRUE)
+sylhet_sf <- st_read("data/sylhet_division.gpkg", quiet = TRUE)
+dist_sf   <- st_read("data/sylhet_districts.gpkg", quiet = TRUE)
+upz_sf <- st_read("data/sylhet_upazilas.gpkg", quiet = TRUE)
+pop_1km   <- rast("data/worldpop_2022_sylhet_1km.tif")
+
+status_colors <- c(
+  "Accessible" = "#009E73",
+  "Cut off"    = "#E69F00",
+  "Flooded"    = "#0072B2"
+)
 ```
 
-We then construct an **area-normalized** measure of capital-centroid distance $\text{dist}^{\textsf{AN}}$, using the formula
-
-$$
-\text{dist}^{\textsf{AN}}_i = \text{dist}_i / \sqrt{\text{area}_i}.
-$$
-
-A plot of this measure by country looks as follows:
 
 ```{r}
-#| label: plot-area
-merged_area_sf <- readRDS("data/merged_area_sf.rds")
-# Uncomment to export to geojson
-# merged_area_sf |> st_write("data/merged_area_sf.geojson")
-mapview(merged_area_sf, zcol="scaled_dist")
+#| label: classify
+#| warning: false
+#Data Cleaning and Set Up 
+
+bldg_buffer_m     <- 250   # Immediate building perimeter radius (meters)
+bldg_flood_thresh <- 0.25  # >25% inundated area = directly "Flooded"
+road_buffer_m     <- 2000  # Surrounding road catchment radius (meters)
+road_flood_thresh <- 0.25  # >25% wet road length = baseline buffer "Cut off"
+impedance_thresh  <- 2.0   # >=2x normal shortest-path distance = tightened "Cut off"
+
+# Ensure flood geometry is valid before union/intersection
+flood_union <- st_make_valid(st_union(flood_sf))
+
+# -------------------------------------------------------------------------
+# Direct Building Inundation (250 m buffer)
+# -------------------------------------------------------------------------
+bldg_buf <- st_buffer(fac_sf |> select(id), bldg_buffer_m)
+bldg_int <- st_intersection(bldg_buf, flood_union)
+
+bldg_wet <- if (nrow(bldg_int) > 0) {
+  tibble(id = bldg_int$id, wet_m2 = as.numeric(st_area(bldg_int))) |>
+    group_by(id) |>
+    summarise(wet_m2 = sum(wet_m2), .groups = "drop")
+} else {
+  tibble(id = fac_sf$id[0], wet_m2 = numeric(0))
+}
+
+# -------------------------------------------------------------------------
+# STEP 2: Baseline Radial Road Inundation (2 km buffer)
+# -------------------------------------------------------------------------
+road_buf <- st_buffer(fac_sf |> select(id), road_buffer_m)
+road_int <- st_intersection(road_buf, roads_sf |> select(flooded_share))
+
+road_clip <- if (nrow(road_int) > 0) {
+  tibble(
+    id         = road_int$id,
+    road_m     = as.numeric(st_length(road_int)),
+    road_wet_m = as.numeric(st_length(road_int)) * road_int$flooded_share
+  ) |>
+    group_by(id) |>
+    summarise(road_m = sum(road_m), road_wet_m = sum(road_wet_m), .groups = "drop")
+} else {
+  tibble(id = fac_sf$id[0], road_m = numeric(0), road_wet_m = numeric(0))
+}
+
+# Combine buffer metrics into fac_sf and filter to N = 133 clinical facilities
+fac_sf <- fac_sf |>
+  select(-any_of(c("status", "status_tight", "wet_m2", "road_m", "road_wet_m",
+                   "road_km_1km", "road_flood_share_1km",
+                   "road_km_2km", "road_flood_share_2km",
+                   "catchment_demand_n", "mean_impedance_ratio", "tight_cutoff"))) |>
+  left_join(bldg_wet, by = "id") |>
+  left_join(road_clip, by = "id") |>
+  mutate(
+    across(c(wet_m2, road_m, road_wet_m), \(x) replace_na(x, 0)),
+    bldg_flood_share = wet_m2 / (pi * bldg_buffer_m^2),
+    road_flood_share = if_else(road_m > 0, road_wet_m / road_m, 0),
+    # Baseline buffer-only classification
+    status_buffer = case_when(
+      bldg_flood_share > bldg_flood_thresh ~ "Flooded",
+      road_flood_share > road_flood_thresh ~ "Cut off",
+      TRUE ~ "Accessible"
+    ),
+    status_buffer = factor(status_buffer, levels = names(status_colors))
+  )
+
+# Filter to clinical facilities (hospitals & clinics, N = 133)
+clin_sf <- fac_sf |>
+  filter(facility_group == "hospital_clinic")
+
+# -------------------------------------------------------------------------
+#  Network-Tightened Cut-Off via Dijkstra Shortest-Path Routing
+# -------------------------------------------------------------------------
+
+# Break LGED roads into simple segments and flag flooded links
+#  Using the existing `flooded_share` column (> 0.25 means segment is impassable)
+road_edges <- roads_sf |>
+  st_cast("LINESTRING", warn = FALSE) |>
+  mutate(
+    edge_id    = row_number(),
+    edge_len_m = as.numeric(st_length(geom)),
+    is_flooded = flooded_share > road_flood_thresh
+  )
+
+# Extract start and end (X, Y) coordinates of each road segment and snap
+#   to a 1-meter grid so adjacent road segments connect at intersections
+coords_mat <- st_coordinates(road_edges)
+edge_groups <- split(seq_len(nrow(coords_mat)), coords_mat[, "L1"])
+
+end_pts <- road_edges |>
+  st_drop_geometry() |>
+  mutate(
+    start_xy = map_chr(edge_groups, ~ paste0(round(coords_mat[.x[1], "X"]), "_", round(coords_mat[.x[1], "Y"]))),
+    end_xy   = map_chr(edge_groups, ~ paste0(round(coords_mat[.x[length(.x)], "X"]), "_", round(coords_mat[.x[length(.x)], "Y"])))
+  )
+
+# Build an indexed graph (unique intersection nodes + undirected edge lists)
+all_nodes <- unique(c(end_pts$start_xy, end_pts$end_xy))
+n_nodes   <- length(all_nodes)
+u_idx     <- match(end_pts$start_xy, all_nodes)
+v_idx     <- match(end_pts$end_xy, all_nodes)
+
+# Helper function: creates an adjacency list where each node stores its neighbors & edge weights
+build_adj <- function(weights) {
+  keep <- is.finite(weights)  # Drop flooded/impassable edges (weight = Inf)
+  u <- c(u_idx[keep], v_idx[keep])
+  v <- c(v_idx[keep], u_idx[keep])
+  w <- c(weights[keep], weights[keep])
+  split(seq_along(u), factor(u, levels = seq_len(n_nodes))) |>
+    map(~ list(to = v[.x], w = w[.x]))
+}
+
+# Dry network: all roads open, weighted by physical length (meters)
+adj_dry   <- build_adj(end_pts$edge_len_m)
+# Flood network: submerged road segments removed (Inf), forcing detours or severing access
+adj_flood <- build_adj(ifelse(end_pts$is_flooded, Inf, end_pts$edge_len_m))
+
+# Dijkstra's shortest-path algorithm: finds minimum road distance from one
+#     population center (`src`) to all 133 clinic nodes (`targets`)
+dijkstra_one <- function(src, targets, adj) {
+  dist    <- rep(Inf, n_nodes)
+  visited <- rep(FALSE, n_nodes)
+  dist[src] <- 0
+
+  repeat {
+    unvis <- which(!visited & dist < Inf)
+    if (length(unvis) == 0) break                  # No more reachable nodes
+    u <- unvis[which.min(dist[unvis])]             # Pick closest unvisited node
+    visited[u] <- TRUE
+    if (all(visited[targets])) break               # Stop early once all clinics are reached
+
+    nb <- adj[[u]]
+    if (length(nb$to) > 0) {
+      alt <- dist[u] + nb$w
+      upd <- alt < dist[nb$to]
+      dist[nb$to[upd]] <- alt[upd]
+    }
+  }
+  dist[targets]
+}
+
+# Snap population demand centers (upazila centroids) and clinics to nearest road nodes
+nodes_sf <- tibble(name = all_nodes) |>
+  separate(name, into = c("X", "Y"), sep = "_", convert = TRUE) |>
+  st_as_sf(coords = c("X", "Y"), crs = st_crs(roads_sf))
+
+demand_pts   <- st_centroid(upz_sf)
+demand_nodes <- st_nearest_feature(demand_pts, nodes_sf)
+clinic_nodes <- st_nearest_feature(clin_sf, nodes_sf)
+
+# Compute shortest-path distance matrices (rows = upazilas, cols = 133 clinics)
+dist_dry   <- t(sapply(demand_nodes, dijkstra_one, targets = clinic_nodes, adj = adj_dry))
+dist_flood <- t(sapply(demand_nodes, dijkstra_one, targets = clinic_nodes, adj = adj_flood))
+
+# Assign each population center to its normal (dry) nearest clinic, then measure
+#  how much harder it becomes to reach that clinic during the flood (Impedance Ratio)
+nearest_dry_clinic <- apply(dist_dry, 1, which.min)
+
+clinic_impedance <- tibble(
+  clinic_id          = seq_len(nrow(clin_sf)),
+  catchment_demand_n = tabulate(nearest_dry_clinic, nbins = nrow(clin_sf))
+) |>
+  mutate(
+    mean_impedance_ratio = map_dbl(clinic_id, function(c_idx) {
+      idx <- which(nearest_dry_clinic == c_idx)
+      if (length(idx) == 0) return(NA_real_)
+      # Ratio of flood travel distance to dry travel distance (Inf if path is completely severed)
+      mean(dist_flood[idx, c_idx] / dist_dry[idx, c_idx])
+    }),
+    # Tightened Cut-Off rule: reachable in dry conditions, but flood travel distance is
+    # either completely severed (Inf) or >= 2x normal travel distance
+    tight_cutoff = !is.na(mean_impedance_ratio) & mean_impedance_ratio >= impedance_thresh
+  )
+
+# -------------------------------------------------------------------------
+# Final Tightened Classification on clin_sf
+# -------------------------------------------------------------------------
+clin_sf <- clin_sf |>
+  bind_cols(clinic_impedance |> select(catchment_demand_n, mean_impedance_ratio, tight_cutoff)) |>
+  mutate(
+    # Keep `status` as the primary tightened classification so downstream maps & spatstat chunks work seamlessly
+    status = case_when(
+      bldg_flood_share > bldg_flood_thresh ~ "Flooded",
+      tight_cutoff                         ~ "Cut off",
+      TRUE                                 ~ "Accessible"
+    ),
+    status    = factor(status, levels = names(status_colors)),
+    disrupted = if_else(status == "Accessible", "Accessible", "Disrupted")
+  )
 ```
 
-If the data was too big for `mapview`, the following is the same map hosted on ArcGIS and embedded here:
 
-<!-- Add custom element to <body> of your page -->
-<arcgis-embedded-map style="height:600px;width:100%;" item-id="138b4cf3f5e54863bd76d97b515124b1" theme="light" heading-enabled legend-enabled share-enabled center="12.539048194882033,32.107397539485724"scale="147914381.8978885" portal-url="https://georgetownuniv.maps.arcgis.com"></arcgis-embedded-map>
+## Exploratory Data Analysis (EDA)
 
-## Hypothesis Testing (Regression)
+The classification results show that both direct building inundation and surrounding road-network isolation disrupted a substantial share of clinical facilities during the June 19 peak:
+
 
 ```{r}
-#| label: load-regression-data
-merged_sub_sf <- readRDS("data/merged_sub_sf.rds")
-merged_sub_sf |> head()
+#| label: eda-summary-and-map
+#| warning: false
+
+# Summary Statistics 
+
+
+eda_table <- clin_sf |>
+  st_drop_geometry() |>
+  group_by(status) |>
+  summarise(
+    n = n(),
+    pct = round(100 * n / nrow(clin_sf), 1),
+    bldg_mean   = round(mean(bldg_flood_share), 2),
+    bldg_median = round(median(bldg_flood_share), 2),
+    road_mean   = round(mean(road_flood_share), 2),
+    road_median = round(median(road_flood_share), 2),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  eda_table,
+  col.names = c(
+    "Facility Status", "Count (n)", "Share (%)",
+    "Building Flood (Mean)", "Building Flood (Median)",
+    "Road Flood (Mean)", "Road Flood (Median)"
+  ),
+  align = "lrrrrrr"
+)
+
+#Status Map 
+
+ggplot() + 
+  geom_sf(data = sylhet_sf, fill = "#f7f5eb", color = "grey40", linewidth = 0.4) +
+  geom_sf(data = flood_sf, fill = "#56B4E9", color = NA, alpha = 0.55) + 
+  geom_sf(data = dist_sf, fill = NA, color = "grey30", linewidth = 0.35) +
+  geom_sf(data = clin_sf, aes(color = status), size = 2.2, alpha = 0.9) +
+  scale_color_manual(
+    values = status_colors,
+    name = "Facility Status (19 June 2022)"
+  ) +
+  labs(
+    title = "Figure 2: Public Health Facility Disruption During the June 2022 Sylhet Floods",
+    subtitle = "UNOSAT Sentinel-1 Flood Extent & Classified Clinical Facilities (N = 133)"
+  ) +
+  theme_classic() +
+  transparent_bg()
+
+
+
+
+
 ```
 
+Out of 133 public clinical facilities across Sylhet Division, **36 facilities (27.1%)** experienced severe flood disruption. While **19 facilities (14.3%)** were classified as **Flooded**, an additional **17 facilities (12.8%)** were classified as **Cut off**, meaning nearly half (**47.2%**) of all disrupted clinics lost functional access due to surrounding road inundation despite having relatively dry compounds. On average, cut-off facilities experienced minimal inundation inside their immediate 250 m perimeter (mean building flood share of **0.10**, median **0.13**), yet roughly a third of their surrounding 2 km road network was underwater (mean road flood share of **0.34**, median **0.31**). Directly flooded facilities faced extreme exposure on both dimensions (mean building flood share of **0.48**, median **0.45**; mean road flood share of **0.66**, median **0.64**), whereas the **97 Accessible facilities (72.9%)** remained largely dry on both metrics (mean building flood share **0.02**, median **0.00**; mean road flood share **0.12**, median **0.04**). Visually, while directly flooded facilities concentrate along the core haor depression in Sunamganj and southern Sylhet, cut-off facilities extend across a broader swath of low-lying road corridors.
+
+Figure 2 illustrates the spatial distribution of clinical facilities across Sylhet Division and their operational status during the June 19 flood. The majority of flooded and cut-off clinics are concentrated in the northern and northwestern areas of the division. In particular, directly flooded facilities are heavily concentrated in Sunamganj District, which is considerably more rural and low-lying than the rest of Sylhet.
+
+## Density Analysis
+
+The population density and clinical facility disruption map show us that the northwestern area where the majority of disrupted facilities are concentrated is also less densely populated. Similarly, areas with high population density tend to consist of a higher proportion of accessible clinics. Therefore, sparsely populated rural areas potentially face increased disruptions to clinical facilities during floods. This is concerning as rural areas tend to have fewer and lower quality health facilities which makes disruption more critical.  
+
 ```{r}
-#| label: plot-regression
-merged_sub_sf |> ggplot(aes(x=scaled_dist, y=total_score, label=NAME_ENGLI)) +
-  geom_point() +
-  geom_smooth(method='lm', formula= y~x) +
-  geom_text(size=4, nudge_y = 0.075) +
-  theme_classic()
+#| label: eda-density
+#| warning: false
+# Global Moran's I 
+
+# 2a. WorldPop 1 km population density raster + facility overlay
+pop_proj <- terra::rast("data/worldpop_2022_sylhet_1km.tif") |>
+  terra::project("EPSG:32646") |>
+  terra::crop(terra::vect(sylhet_sf), mask = TRUE)
+ggplot() +
+  tidyterra::geom_spatraster(data = pop_proj) +
+  scale_fill_distiller(
+    palette = "PuRd",
+    direction = 1,
+    na.value = "transparent",
+    trans = "log1p",
+    name = "Pop. / km²"
+  ) +
+  geom_sf(data = sylhet_sf, fill = NA, color = "grey30", linewidth = 0.4) +
+  geom_sf(data = clin_sf, color = "black", size = 3.0) +
+  geom_sf(data = clin_sf, aes(color = status), size = 2.2) +
+  scale_color_manual(values = status_colors, name = "Facility Status") +
+  labs(
+    title = "Figure 3: Population Density and Clinical Facility Disruption in Sylhet Division",
+    subtitle = "WorldPop 2022 (1 km) Overlaid with Peak-Flood Facility Status (June 19, 2022)"
+  ) +
+  theme_classic() +
+  transparent_bg()
+
+# 2b. First-Order Kernel Intensity: All Clinics vs. Cut-Off Clinics
+sylhet_win <- as.owin(st_geometry(st_union(sylhet_sf)))
+clin_ppp   <- as.ppp(st_as_sfc(clin_sf), W = sylhet_win)
+
+cutoff_sf  <- clin_sf |> filter(status == "Cut off")
+cutoff_ppp <- as.ppp(st_as_sfc(cutoff_sf), W = sylhet_win)
+
+# Set bandwidth sigma in meters (e.g., 10000 for 10 km)
+clin_est   <- spatstat.explore::density.ppp(clin_ppp, sigma = 10000)
+cutoff_est <- spatstat.explore::density.ppp(cutoff_ppp, sigma = 10000)
+
+par(mfrow = c(1, 2), mar = c(0, 2, 2, 2))
+
+plot(clin_est, main = "All Clinical Facilities (N = 133)", cex.main = 0.95)
+contour(clin_est, add = TRUE)
+plot(clin_ppp, add = TRUE, pch = 16, cex = 0.6, col = "white")
+
+plot(cutoff_est, main = "Cut-Off Facilities (n = 17)", cex.main = 0.95)
+contour(cutoff_est, add = TRUE)
+plot(cutoff_ppp, add = TRUE, pch = 16, cex = 0.8, col = "white")
+
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+
 ```
+
+Comparing the first-order kernel intensity surfaces highlights this clear geographic shift between where clinics are built and where road isolation occurs. Overall clinical facility density ($N = 133$, left) is heavily concentrated in a single urban peak around central Sylhet Sadar, with lower density across rural areas. In contrast, the 17 cut-off facilities (right) are not confined to that urban hub; instead, road-isolated clinics are spread more broadly, with major peaks in the far rural northwestern lowlands (Sunamganj) and along a central-to-southwestern corridor across the division.
+
+## Second-Order Point Pattern Analysis (Besag's $L$-Function)
+
+To check whether cut-off clinics were bunched together in one specific area or spread out across the division, we use Besag's $L$-function. In the chart above, the **red dashed line** shows what we would expect if the 17 cut-off clinics were scattered completely at random, while the **solid black line** shows their actual spacing. Because the black line stays **below** the red line across almost all distances, up to roughly 30 km—cut-off clinics are actually more **spread out** than a random pattern, with no two cut-off clinics located within about 6 km of each other. Therefore, road isolation did not only hit one single neighborhood or town; instead, it cut off individual clinics in separate communities across the region.
+
+```{r}
+#| label: point-pattern
+#| dev.args: { bg: "transparent" }
+#| warning: false
+# Compute Besag's L-function with Ripley's isotropic edge correction
+cutoff_L <- spatstat.explore::Lest(cutoff_ppp, correction = "Ripley")
+
+plot(
+  cutoff_L,
+  main = "Figure 5: Second-Order Clustering: Besag's L-Function for Cut-Off Clinics (n = 17)",
+  xlab = "Distance r (meters)"
+)
+```
+
+
+## Monte Carlo Simulation 
+
+To control for baseline infrastructure placement, we conduct an **$M = 999$ Monte Carlo random-relabeling test**: holding the 133 actual clinic locations fixed, we randomly relabel **17 facilities** as "Cut off" in each iteration and compute the mean distance to each cut-off clinic's nearest cut-off neighbor ($T_{\text{sim}}$):
+
+```{r}
+#| label: monte-carlo-simulation
+#| dev.args: { bg: "transparent" }
+#| warning: false
+set.seed(2022) # Set a seed for reproducibility
+
+# Pre-compute pairwise Euclidean distance matrix among all 133 clinics (in km)
+dist_mat <- as.matrix(st_distance(clin_sf)) / 1000
+diag(dist_mat) <- Inf
+
+# Helper function: mean nearest-neighbor distance for a given set of row indices
+mean_nnd <- function(idx) {
+  mean(apply(dist_mat[idx, idx, drop = FALSE], 1, min))
+}
+
+# Observed test statistic (T_obs) for the actual Cut-Off clinics
+cutoff_idx <- which(clin_sf$status == "Cut off")
+T_obs      <- mean_nnd(cutoff_idx)
+
+# Run M = 999 random relabelings holding the 133 clinic locations fixed
+M     <- 999
+T_sim <- replicate(M, {
+  sim_idx <- sample(seq_len(nrow(clin_sf)), size = length(cutoff_idx))
+  mean_nnd(sim_idx)
+})
+
+# Left-tailed empirical pseudo p-value (testing for clustering / smaller distances)
+p_val <- (1 + sum(T_sim <= T_obs)) / (M + 1)
+
+# Plot simulated null distribution vs. observed T_obs
+tibble(T_sim = T_sim) |>
+  ggplot(aes(x = T_sim)) +
+  geom_histogram(bins = 30, fill = "grey75", color = "white") +
+  geom_vline(xintercept = T_obs, color = "red", linetype = "dashed", linewidth = 1) +
+  labs(
+    title    = "Figure 6: Monte Carlo Random-Relabeling Test: Cut-Off Clinics (n = 17)",
+    subtitle = paste0("Observed = ", round(T_obs, 2), " km | p = ", round(p_val, 3)),
+    x        = "Mean Nearest-Neighbor Distance (km)",
+    y        = "Simulation Count"
+  ) +
+  theme_classic() +
+  transparent_bg()
+```
+
+The observed mean nearest-neighbor distance among cut-off clinics is **$T_{\text{obs}} = 16.36\text{ km}$**, which falls far in the right tail of the simulated null distribution (centered around $\sim 11\text{ km}$) and yields a left-tailed empirical pseudo-$p$-value of **$p = 0.986$**. Once we condition on where clinics actually exist, road-isolated clinics are **not** significantly closer to one another than expected under random disruption across the existing network, in fact, they are more dispersed than typical random draws.
+
+## Moran's I test
+
+To test whether road-isolated clinics cluster across neighboring administrative units, we compute Global Moran's $I$ on upazila-level cut-off shares using Queen contiguity weights. The test yields a weak positive spatial autocorrelation of **$I = 0.125$** (expectation $= -0.024$, $z = 1.500$), which is **not statistically significant** at the standard $\alpha = 0.05$ threshold (**$p = 0.067$**). Consistent with our point-pattern and Monte Carlo findings, this confirms that while adjacent upazilas show a slight tendency toward similar disruption rates, road-network isolation did not concentrate in a single, statistically significant administrative hotspot—instead, it affected health access broadly across Sylhet Division.
+
+```{r}
+#| label: moran-i
+#| dev.args: { bg: "transparent" }
+#| warning: false
+library(spdep) 
+
+# 1. Assign a temporary ID to each upazila polygon
+upz_base <- upz_sf |>
+  mutate(upz_id = row_number())
+
+# 2. Aggregate clinic cut-off and total disruption shares to the upazila level
+upz_clin <- st_join(clin_sf, upz_base |> select(upz_id)) |>
+  st_drop_geometry() |>
+  group_by(upz_id) |>
+  summarise(
+    n_clinics     = n(),
+    cutoff_share  = mean(status == "Cut off"),
+    disrupt_share = mean(status != "Accessible"),
+    .groups = "drop"
+  )
+
+# 3. Join back to upazila polygons (set upazilas with 0 clinics to 0)
+upz_moran <- upz_base |>
+  left_join(upz_clin, by = "upz_id") |>
+  mutate(
+    cutoff_share  = replace_na(cutoff_share, 0),
+    disrupt_share = replace_na(disrupt_share, 0)
+  )
+
+# 4. Build Queen contiguity spatial weights matrix (row-standardized)
+nb_q <- poly2nb(upz_moran, queen = TRUE)
+lw_q <- nb2listw(nb_q, style = "W", zero.policy = TRUE)
+
+# 5. Run Global Moran's I test on upazila cut-off clinic share
+moran_cutoff <- moran.test(upz_moran$cutoff_share, lw_q, zero.policy = TRUE)
+moran_cutoff
+```
+
 
 ## Discussion
 
+Our results show that **both direct building flooding and flood-conditioned road-network disruption acted as major, nearly equal barriers to healthcare access during the June 2022 Sylhet floods**, with road cut-offs dispersing disruption across rural communities rather than concentrating it in a single hotspot:
+
+* **Nearly Half of Disrupted Clinics Were Dry but Cut Off (Supporting H1):** While **14.3%** (19) of clinics were directly flooded, an additional **12.8%** (17) were cut off by severed or severely delayed road routes ($\text{IR}_i = \infty$ or $\text{IR}_i \ge 2.0$) despite having relatively dry compounds. Standard damage assessments that count only submerged buildings miss **47.2% of all disrupted facilities** (17 of 36), understating the service gaps highlighted by @un_bangladesh_2022 and mirroring the rural access barriers documented in Sunamganj by @sunamganj_healthcare_2026.
+* **Rural Vulnerability (Supporting H2) & Widespread Network Disruption (Rejecting H3):** Population and kernel density maps show that accessible clinics are heavily concentrated in densely populated urban hubs like central Sylhet Sadar, whereas flooded and cut-off clinics disproportionately affect sparsely populated rural lowlands, particularly in Sunamganj. Crucially, Besag's $L$-function (dispersion up to ~30 km, with no two cut-off clinics within ~6 km), our 999-trial Monte Carlo simulation ($T_{\text{obs}} = 16.36\text{ km}$, $p = 0.986$), and upazila-level Global Moran's $I$ ($I = 0.125$, $p = 0.067$) all reject the hypothesis of localized clustering. Instead, road flooding severed individual clinics across separate communities division-wide, similar to the road-network bottlenecks documented in Pakistan [@pakistan_flood_roads_2026].
+* **Policy & Next Steps:** Protecting healthcare access in flood-prone basins requires pairing facility-level floodproofing and backup power [@pathfinder_bangladesh_2023] with elevating critical local feeder roads and network bottlenecks within 2 km of rural clinics [@pakistan_flood_roads_2026] and pre-positioning mobile boat clinics and emergency medicine stocks across dispersed rural upazilas [@un_bangladesh_2022].
+
 ## Conclusion
 
-Our evidence indicates that the spatial dynamics of **conflict** differ from the spatial dynamics of **misgovernance**.
+At peak inundation on June 19, 2022, **27.1% of public clinical facilities** (36 of 133) across Sylhet Division experienced severe flood disruption, split almost evenly between **direct building inundation (14.3%)** and **road-network isolation (12.8%)**. Point-pattern analysis, a 999-trial Monte Carlo simulation ($T_{\text{obs}} = 16.36\text{ km}$, $p = 0.986$), and upazila-level Global Moran's $I$ ($I = 0.125$, $p = 0.067$) demonstrate that cut-off clinics were dispersed across rural Sylhet rather than confined to a single cluster. Ensuring resilient healthcare delivery during future monsoon floods therefore requires investing in flood-resilient local access roads and mobile rural outreach alongside elevating clinic buildings [@pathfinder_bangladesh_2023; @pakistan_flood_roads_2026].
